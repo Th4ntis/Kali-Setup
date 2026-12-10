@@ -70,7 +70,7 @@ mkdir ~/Tools
 echo -e "\n$green Installiong AzureHound"
 git clone --quiet https://github.com/BloodHoundAD/AzureHound.git ~/Tools/AzureHound > /dev/null
 cd ~/Tools/AzureHound
-go build -ldflags="-s -w -X github.com/bloodhoundad/azurehound/v2/constants.Version=`git describe tags --exact-match 2> /dev/null || git rev-parse HEAD`"
+go build -ldflags="-s -w -X github.com/bloodhoundad/azurehound/v2/constants.Version=`git describe --tags --exact-match 2> /dev/null || git rev-parse HEAD`"
 cd ~/
 echo -e "$green Complete"
 
@@ -104,7 +104,7 @@ git clone --quiet https://github.com/Raikia/SMBCrunch.git ~/Tools/SMBCrunch > /d
 echo -e "$green Complete"
 
 echo -e "\n$green Getting SMBSpray in directory ~/Tools/"
-git clone --quiet https://github.com/absolomb/smbspray.git ~/Tools/SMBSpray > /dev/null
+git clone --quiet https://github.com/absolomb/smbspray.git ~/Tools/smbspray > /dev/null
 echo -e "$green Complete"
 
 echo -e "\n$green Getting DNSDumpster in directory ~/Tools/"
@@ -117,10 +117,6 @@ echo -e "$green Complete"
 
 echo -e "\n$green Getting Fast Google Dork Scan(FGDS) in directory ~/Tools/"
 git clone --quiet https://github.com/IvanGlinkin/Fast-Google-Dorks-Scan.git ~/Tools/Fast-Google-Dorks-Scan > /dev/null
-echo -e "$green Complete"
-
-echo -e "\n$green Getting GNmap Parser in directory ~/Tools/"
-git clone --quiet https://github.com/jasonjfrank/gnmap-parser.git ~/Tools/GNmap-Parser > /dev/null
 echo -e "$green Complete"
 
 echo -e "\n$green Getting GraphRunner in directory ~/Tools/"
@@ -143,6 +139,23 @@ echo -e "$green Complete"
 
 echo -e "\n$green Getting PetitPotam in directory ~/Tools/"
 git clone --quiet https://github.com/topotam/PetitPotam.git ~/Tools/PetitPotam > /dev/null
+echo -e "$green Complete"
+
+# --- AD tooling backported to match the ludus_kali_tools role ---
+echo -e "\n$green Installing AD tooling via apt (impacket-scripts, responder, bloodyAD, evil-winrm, sprayhound)..."
+sudo apt install -y -qq impacket-scripts responder bloodyad evil-winrm sprayhound
+echo -e "$green Complete"
+
+echo -e "\n$green Installing Certipy-AD via pipx"
+pipx install certipy-ad
+echo -e "$green Complete"
+
+echo -e "\n$green Installing Coercer via pipx"
+pipx install coercer
+echo -e "$green Complete"
+
+echo -e "\n$green Installing ldapdomaindump via pip"
+pip3 install ldapdomaindump --break-system-packages
 echo -e "$green Complete"
 
 echo -e "\n$green Installing Google Chrome..."
