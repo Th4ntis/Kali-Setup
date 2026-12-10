@@ -135,6 +135,16 @@ echo -e "\n$green Getting Statistically likely usernames in directory ~/Tools/"
 git clone --quiet https://github.com/insidetrust/statistically-likely-usernames.git ~/Tools/statistically-likely-usernames > /dev/null
 echo -e "$green Complete"
 
+
+echo -e "\n$green Getting krbrelayx in directory ~/Tools/"
+git clone --quiet https://github.com/dirkjanm/krbrelayx.git ~/Tools/krbrelayx > /dev/null
+echo -e "$green Complete"
+
+
+echo -e "\n$green Getting PetitPotam in directory ~/Tools/"
+git clone --quiet https://github.com/topotam/PetitPotam.git ~/Tools/PetitPotam > /dev/null
+echo -e "$green Complete"
+
 echo -e "\n$green Installing Google Chrome..."
 wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -O ~/Chrome.deb
 sudo dpkg -i ~/Chrome.deb;sudo apt install -y -f 2> /dev/null
