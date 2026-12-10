@@ -1,0 +1,133 @@
+---
+# Installs the LDAP-lab attacker tooling on the Kali VM during `ludus range deploy`.
+# System packages and `sudo` steps run as root; everything you ran without sudo
+# runs as {{ kali_user }} so it lands in that user's home and PATH.
+
+- name: Update apt cache
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install tooling from apt
+  become: true
+  ansible.builtin.apt:
+    state: present
+    name:
+      - build-essential
+      - python3-dev
+      - libffi-dev
+      - libssl-dev
+      - nmap
+      - impacket-scripts
+      - responder
+      - wordlists
+      - sprayhound
+      - bloodhound.py
+      - bloodyad
+      - tesseract-ocr
+      - antiword
+      - enum4linux
+      - enum4linux-ng
+      - hydra
+      - pipx
+      - evil-winrm
+
+
+- name: Decompress the rockyou wordlist
+  become: true
+  ansible.builtin.command: gunzip /usr/share/wordlists/rockyou.txt.gz
+  args:
+    creates: /usr/share/wordlists/rockyou.txt
+
+- name: Ensure pipx bin dir is on PATH for {{ kali_user }}
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.command: pipx ensurepath
+  changed_when: false
+
+- name: Install pipx tools (NetExec, MANSPIDER, DonPAPI, Certipy, Coercer)
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.command: "pipx install {{ item.src }}"
+  args:
+    creates: "{{ kali_home }}/.local/bin/{{ item.bin }}"
+  loop:
+    - { src: "git+https://github.com/Pennyw0rth/NetExec", bin: "netexec" }
+    - { src: "git+https://github.com/blacklanternsecurity/MANSPIDER", bin: "manspider" }
+    - { src: "git+https://github.com/login-securite/DonPAPI.git", bin: "donpapi" }
+    # certipy-ad via pipx (isolated venv) to avoid clobbering Debian-managed
+    # system packages like requests/cryptography.
+    - { src: "certipy-ad", bin: "certipy" }
+    # coercer: all-in-one MS-RPRN/EFSRPC/DFSNM/etc. coercion for relay attacks.
+    - { src: "coercer", bin: "coercer" }
+
+- name: Install ldapdomaindump for {{ kali_user }}
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.pip:
+    name: ldapdomaindump
+    extra_args: --break-system-packages
+
+- name: Create the ~/Tools directory
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.file:
+    path: "{{ kali_home }}/Tools"
+    state: directory
+    mode: "0755"
+
+- name: Clone smbspray
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.git:
+    repo: https://github.com/absolomb/smbspray.git
+    dest: "{{ kali_home }}/Tools/smbspray"
+    version: HEAD
+
+- name: Install smbspray requirements
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.pip:
+    requirements: "{{ kali_home }}/Tools/smbspray/requirements.txt"
+    extra_args: --break-system-packages
+
+- name: Clone coercion tools into ~/Tools (krbrelayx, PetitPotam)
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ kali_home }}/Tools/{{ item.name }}"
+    version: HEAD
+  loop:
+    - { name: "krbrelayx", repo: "https://github.com/dirkjanm/krbrelayx.git" }
+    - { name: "PetitPotam", repo: "https://github.com/topotam/PetitPotam.git" }
+  loop_control:
+    label: "{{ item.name }}"
+  # krbrelayx (printerbug.py, krbrelayx.py) and PetitPotam (PetitPotam.py) are
+  # pure-Python impacket scripts; the apt impacket-scripts package already
+  # satisfies their dependencies, so no pip install is needed. Run by path, e.g.:
+  #   python3 ~/Tools/krbrelayx/printerbug.py 'dom/user:pass'@<dc> <listener>
+  #   python3 ~/Tools/PetitPotam/PetitPotam.py -u user -p pass -d dom <listener> <dc>
+
+- name: Download kerbrute
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.get_url:
+    url: https://github.com/ropnop/kerbrute/releases/download/v1.0.3/kerbrute_linux_amd64
+    dest: "{{ kali_home }}/Tools/kerbrute_linux_amd64"
+    mode: "0755"
+
+- name: Remove the default home directories
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.file:
+    path: "{{ kali_home }}/{{ item }}"
+    state: absent
+  loop:
+    - Music
+    - Pictures
+    - Public
+    - Templates
+    - Videos
+    - Documents
+    - Projects

@@ -1,0 +1,14 @@
+---
+galaxy_info:
+  author: th4ntis
+  description: Installs offensive tooling on the Kali attacker box
+  license: MIT
+  min_ansible_version: "2.12"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - ludus
+    - kali
+dependencies: []

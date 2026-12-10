@@ -1,0 +1,5 @@
+---
+# The login user on the Ludus Kali template. User-space tools (pipx, ~/Tools)
+# are installed as this user so they land on its PATH.
+kali_user: kali
+kali_home: "/home/{{ kali_user }}"
