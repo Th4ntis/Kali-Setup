@@ -146,8 +146,8 @@ git clone --quiet https://github.com/topotam/PetitPotam.git ~/Tools/PetitPotam >
 echo -e "$green Complete"
 
 # --- AD tooling backported to match the ludus_kali_tools role ---
-echo -e "\n$green [+] Installing AD tooling via apt (impacket-scripts, responder, bloodyAD, evil-winrm, sprayhound)..."
-sudo apt install -y -qq impacket-scripts responder bloodyad evil-winrm sprayhound
+echo -e "\n$green [+] Installing AD tooling via apt (impacket-scripts, responder, bloodyAD, evil-winrm, sprayhound, hashcat, john)..."
+sudo apt install -y -qq impacket-scripts responder bloodyad evil-winrm sprayhound hashcat john
 echo -e "$green Complete"
 
 echo -e "\n$green [+] Installing Certipy-AD via pipx"
@@ -160,6 +160,43 @@ echo -e "$green Complete"
 
 echo -e "\n$green [+] Installing ldapdomaindump via pip"
 pip3 install ldapdomaindump --break-system-packages
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Installing mitm6 via pipx"
+pipx install mitm6
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Installing lsassy via pipx"
+pipx install lsassy
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Installing pypykatz via pipx"
+pipx install pypykatz
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Installing ldeep via pipx"
+pipx install ldeep
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Installing adidnsdump via pipx"
+pipx install adidnsdump
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Getting pyGPOAbuse in directory ~/Tools/"
+git clone --quiet https://github.com/Hackndo/pyGPOAbuse.git ~/Tools/pyGPOAbuse > /dev/null
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Getting targetedKerberoast in directory ~/Tools/"
+git clone --quiet https://github.com/ShutdownRepo/targetedKerberoast.git ~/Tools/targetedKerberoast > /dev/null
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Getting gMSADumper in directory ~/Tools/"
+git clone --quiet https://github.com/micahvandeusen/gMSADumper.git ~/Tools/gMSADumper > /dev/null
+echo -e "$green Complete"
+
+echo -e "\n$green [+] Getting PKINITtools in directory ~/Tools/"
+git clone --quiet https://github.com/dirkjanm/PKINITtools.git ~/Tools/PKINITtools > /dev/null
+pip3 install -r ~/Tools/PKINITtools/requirements.txt --break-system-packages
 echo -e "$green Complete"
 
 echo -e "\n$green [+] Installing Google Chrome..."

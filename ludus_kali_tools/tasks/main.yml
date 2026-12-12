@@ -29,6 +29,8 @@
       - enum4linux
       - enum4linux-ng
       - hydra
+      - hashcat
+      - john
       - pipx
       - evil-winrm
 
@@ -45,7 +47,7 @@
   ansible.builtin.command: pipx ensurepath
   changed_when: false
 
-- name: Install pipx tools (NetExec, MANSPIDER, DonPAPI, Certipy, Coercer)
+- name: Install pipx tools (NetExec, MANSPIDER, DonPAPI, Certipy, Coercer, mitm6, lsassy, pypykatz, ldeep, adidnsdump)
   become: true
   become_user: "{{ kali_user }}"
   ansible.builtin.command: "pipx install {{ item.src }}"
@@ -60,6 +62,15 @@
     - { src: "certipy-ad", bin: "certipy" }
     # coercer: all-in-one MS-RPRN/EFSRPC/DFSNM/etc. coercion for relay attacks.
     - { src: "coercer", bin: "coercer" }
+    # mitm6: IPv6/DHCPv6 DNS takeover, the modern primitive to feed ntlmrelayx.
+    - { src: "mitm6", bin: "mitm6" }
+    # lsassy: remote lsass dumping (pairs with netexec); pypykatz parses the dumps
+    # and does offline Kerberos/DPAPI work.
+    - { src: "lsassy", bin: "lsassy" }
+    - { src: "pypykatz", bin: "pypykatz" }
+    # ldeep: rich offline/online LDAP enumeration; adidnsdump: dump AD-integrated DNS.
+    - { src: "ldeep", bin: "ldeep" }
+    - { src: "adidnsdump", bin: "adidnsdump" }
 
 - name: Install ldapdomaindump for {{ kali_user }}
   become: true
@@ -91,7 +102,7 @@
     requirements: "{{ kali_home }}/Tools/smbspray/requirements.txt"
     extra_args: --break-system-packages
 
-- name: Clone coercion tools into ~/Tools (krbrelayx, PetitPotam)
+- name: Clone impacket-based AD tools into ~/Tools
   become: true
   become_user: "{{ kali_user }}"
   ansible.builtin.git:
@@ -101,13 +112,39 @@
   loop:
     - { name: "krbrelayx", repo: "https://github.com/dirkjanm/krbrelayx.git" }
     - { name: "PetitPotam", repo: "https://github.com/topotam/PetitPotam.git" }
+    - { name: "pyGPOAbuse", repo: "https://github.com/Hackndo/pyGPOAbuse.git" }
+    - { name: "targetedKerberoast", repo: "https://github.com/ShutdownRepo/targetedKerberoast.git" }
+    - { name: "gMSADumper", repo: "https://github.com/micahvandeusen/gMSADumper.git" }
   loop_control:
     label: "{{ item.name }}"
-  # krbrelayx (printerbug.py, krbrelayx.py) and PetitPotam (PetitPotam.py) are
-  # pure-Python impacket scripts; the apt impacket-scripts package already
-  # satisfies their dependencies, so no pip install is needed. Run by path, e.g.:
+  # All pure-Python impacket/ldap3 scripts; the apt impacket-scripts package
+  # already satisfies their dependencies, so no pip install is needed. Run by
+  # path, e.g.:
   #   python3 ~/Tools/krbrelayx/printerbug.py 'dom/user:pass'@<dc> <listener>
   #   python3 ~/Tools/PetitPotam/PetitPotam.py -u user -p pass -d dom <listener> <dc>
+  #   python3 ~/Tools/pyGPOAbuse/pygpoabuse.py 'dom/user:pass' -gpo-id <guid>
+  #   python3 ~/Tools/targetedKerberoast/targetedKerberoast.py -d dom -u user -p pass
+  #   python3 ~/Tools/gMSADumper/gMSADumper.py -u user -p pass -d dom -l <dc>
+
+- name: Clone PKINITtools into ~/Tools
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.git:
+    repo: https://github.com/dirkjanm/PKINITtools.git
+    dest: "{{ kali_home }}/Tools/PKINITtools"
+    version: HEAD
+
+- name: Install PKINITtools requirements
+  become: true
+  become_user: "{{ kali_user }}"
+  ansible.builtin.pip:
+    requirements: "{{ kali_home }}/Tools/PKINITtools/requirements.txt"
+    extra_args: --break-system-packages
+  # PKINITtools (gettgtpkinit.py, getnthash.py, gets4uticket.py) pulls minikerberos
+  # and oscrypto, which the apt impacket package does not provide, so its
+  # requirements.txt is installed. Cert -> TGT -> NT hash for ADCS paths, e.g.:
+  #   python3 ~/Tools/PKINITtools/gettgtpkinit.py -cert-pfx x.pfx dom/user tgt.ccache
+  #   python3 ~/Tools/PKINITtools/getnthash.py -key <askey> dom/user
 
 - name: Download kerbrute
   become: true
