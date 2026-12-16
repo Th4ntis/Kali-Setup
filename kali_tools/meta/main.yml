@@ -9,6 +9,7 @@ galaxy_info:
       versions:
         - all
   galaxy_tags:
-    - ludus
     - kali
+    - pentest
+    - activedirectory
 dependencies: []

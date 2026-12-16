@@ -1,0 +1,14 @@
+---
+# Applies the kali_tools role to the Kali VM. Same playbook for every
+# platform; only the inventory (-i) changes.
+#   ansible-playbook deploy.yml -i inventory/qemu.ini
+#   ansible-playbook deploy.yml -i inventory/proxmox.ini
+#   ansible-playbook deploy.yml -i inventory/vmware.ini
+- name: Install offensive tooling on Kali
+  hosts: kali
+  gather_facts: true
+  roles:
+    - kali_tools
+  # Override the role's defaults here if your login differs, e.g.:
+  # vars:
+  #   kali_user: operator

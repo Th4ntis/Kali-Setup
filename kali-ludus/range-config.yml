@@ -1,0 +1,31 @@
+# ===================================================================
+# Ludus range config - single Kali attacker box with the kali_tools role.
+# Deploy with:
+#   ludus range config set -f range-config.yml
+#   ludus range deploy
+#
+# Notes:
+#  - {{ range_id }} is substituted by Ludus with your range id.
+#  - The role name under `roles:` must match `ludus ansible roles list`
+#    (it registers as `kali_tools` from the folder name - see README).
+#  - Adjust `template:` to match `ludus templates list`.
+#  - block_internet stays false so the role can pull packages/tools.
+# ===================================================================
+
+ludus:
+  - vm_name: "{{ range_id }}-kali"
+    hostname: "kali"
+    template: kali-x64-desktop-template
+    vlan: 10
+    ip_last_octet: 99
+    ram_gb: 4
+    cpus: 2
+    linux: true
+    roles:
+      - kali_tools
+    # Override role defaults here if the template's login differs:
+    # role_vars:
+    #   kali_user: kali
+    testing:
+      snapshot: false
+      block_internet: false

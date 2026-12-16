@@ -1,89 +1,118 @@
-# Kali Setup
-Disclaimer: I did NOT create or develop any of these tools
+# Kali tooling deployment
 
-This is still a work in a progress as I am adding additional tools and updating the script as I got. Any constructive criticism welcome or any other tool suggestions are welcome as well. This is a script to setup a fresh install of [Kali Linux](https://www.kali.org/). This will setup some keyboard shortcuts I use, power settings, etc.
+Install a full offensive-tooling loadout onto a Kali attacker box, on whatever
+platform you run it. There is **one role** and **two deployment wrappers** that
+point at it, so the tooling is defined once and deployed the same way everywhere.
+If you would rather not touch Ansible at all, **`Kali-Setup.sh`** is a run-it-on-the-box
+script that sets up a whole workstation in one shot.
 
-# Kali-Setup.sh
-```
-git clone --quiet https://github.com/Th4ntis/Kali-Setup.git ~/Kali-Setup > /dev/null
-chmod +x Kali-Setup.sh
-./Kali-Setup.sh
-```
+## What's here
 
-## Description
-* `Kali-Setup.sh`
-  * Adds GO Path and pipx path to .zshrc.
-  * Installs Bettercap via GO.
-  * Add users to the vboxusers group.
-  * Installs my preferred tools/dependencies/drivers via apt, and pipx.
-  * Clones additional tools into `~/Tools/` as well as installs some to system.
- 
-You can start/enable SSH and RDP for remore access with:
-```
-sudo systemctl start ssh
-```
-```
-sudo systemctl enable ssh
-```
-```
-sudo systemctl start xrdp
-```
-```
-sudo systemctl enable xrdp
-```
+| Item | What it is | Use it when |
+|---|---|---|
+| **`kali_tools/`** | The Ansible **role** - the single source of truth for what the Ansible flows install (apt packages, pipx tools, `~/Tools` repos). Does nothing on its own. | You never run this directly; the two wrappers below invoke it. |
+| **`kali-ludus/`** | **Ludus** deployment: a Kali range config that applies the role. | You deploy through Ludus. |
+| **`kali-standalone/`** | **Proxmox / QEMU / VMware** deployment: a playbook + per-platform inventories that apply the role over SSH. | You built the VM yourself on any non-Ludus hypervisor. |
+| **`Kali-Setup.sh`** | A standalone **bash/zsh script** you run on the Kali box itself - no Ansible, no inventory, no control node. Installs the tooling **plus** personal workstation setup (zsh/oh-my-zsh + powerlevel10k, dotfiles, fonts, tmux, wallpapers, Chrome). | You just want one box set up fast and do not want to use roles or flows. |
+| **`deploy-guides/`** | Per-hypervisor, end-to-end instructions (Ludus, Proxmox, VMware, QEMU) that also cover building the VM. | You want a step-by-step from a blank hypervisor. |
 
-# Kali Tools on Ludus
+```
+kali_tools/              # the role (canonical, one copy)
+├── tasks/ defaults/ meta/
+└── README.md            # full list of what it installs
 
-Installs the offensive tooling used in the LDAP Enumeration Cheatsheet onto the
-Ludus Kali VM during `ludus range deploy`, so the attacker box comes up ready to
-use with no manual setup.
+kali-ludus/
+├── range-config.yml     # one Kali VM that applies kali_tools
+└── README.md
 
-## Usage
+kali-standalone/
+├── ansible.cfg          # roles_path=.. -> finds ../kali_tools
+├── deploy.yml           # applies kali_tools to the kali host
+├── inventory/
+│   ├── qemu.ini
+│   ├── proxmox.ini
+│   └── vmware.ini
+└── README.md
 
-Attach to the Kali VM in your range config:
-
-```yaml
-  - vm_name: "{{ range_id }}-kali"
-    template: kali-x64-desktop-template
-    linux: true
-    roles:
-      - ludus_kali_tools
+deploy-guides/           # per-hypervisor end-to-end guides
+Kali-Setup.sh            # no-Ansible bootstrap, run directly on the Kali box
 ```
 
-Install and deploy:
+## How they relate
+
+`kali_tools/` is the **role**: it describes *what to install* but has no target and
+nothing invokes it. `kali-ludus/` and `kali-standalone/` are the **harnesses** that
+point at a VM and apply the role. Both reference the one canonical role outward (no
+copies, no symlinks), so editing `kali_tools/` once updates every deployment path.
+
+```
+                 kali_tools/   (role: what to install)
+                  /        \
+       kali-ludus/          kali-standalone/
+       (Ludus flow)         (Proxmox / QEMU / VMware flow)
+```
+
+## Quick start
+
+**Ludus**
+```bash
+cd kali-ludus
+ludus ansible role add -d ../kali_tools
+ludus range config set -f range-config.yml
+ludus range deploy
+```
+
+**Proxmox / QEMU / VMware** (build the VM first, then:)
+```bash
+cd kali-standalone
+# edit inventory/<platform>.ini with the VM's IP / port / creds
+ansible-playbook deploy.yml -i inventory/qemu.ini      # or proxmox.ini / vmware.ini
+```
+
+See each folder's `README.md` for reference, or the per-hypervisor, end-to-end guides
+in `deploy-guides/` (Ludus, Proxmox, VMware, QEMU) that also cover building the VM.
+
+## Simple setup without Ansible (`Kali-Setup.sh`)
+
+`Kali-Setup.sh` is the quick path for people who do not want roles or flows: a single
+script you copy onto a Kali box and run. It provisions a complete personal workstation,
+not just the attack tooling.
+
+**What it does**, beyond the tooling the role installs:
+
+- Full **apt** tool set, **pipx** tools (NetExec, ManSpider, DonPAPI, Certipy, Coercer,
+  mitm6, lsassy, pypykatz, ldeep, adidnsdump, Shodan, DeHashed), and many repos under
+  `~/Tools` (AzureHound, PEASS-ng, PCredz, SecLists, krbrelayx, PetitPotam, PKINITtools,
+  SMBCrunch, hcxtools, and more).
+- **Workstation setup** the Ansible role deliberately leaves out: zsh + oh-my-zsh +
+  powerlevel10k, the author's dotfiles, Meslo fonts, terminator + tmux config, GOPATH,
+  Google Chrome, Bettercap, and desktop wallpapers.
+
+**Run it on the Kali VM** (not from a control node):
 
 ```bash
-ludus ansible role add -d /path/to/ludus_kali_tools
-ludus range deploy -r <RANGE_ID>
-# or: ludus range deploy -r <RANGE_ID> --only-roles ludus_kali_tools
+# on the Kali box
+chmod +x Kali-Setup.sh
+./Kali-Setup.sh          # uses sudo internally; prompts as needed
+# reboot when it finishes so all changes take effect
 ```
 
-## What it installs
-
-- **apt:** build-essential, python3-dev, libffi-dev, libssl-dev, nmap,
-  impacket-scripts, responder, wordlists, sprayhound, bloodhound.py, bloodyad,
-  tesseract-ocr, antiword, enum4linux, enum4linux-ng, hydra, pipx, evil-winrm
-- **pipx (as `kali`):** NetExec (`netexec`/`nxc`), MANSPIDER, DonPAPI, Certipy (`certipy`)
-- **pip:** ldapdomaindump (user)
-- **~/Tools (as `kali`):** smbspray (cloned + requirements), kerbrute v1.0.3 binary
-- Decompresses `/usr/share/wordlists/rockyou.txt`
-- Removes the default `~/Music ~/Pictures ~/Public ~/Templates ~/Videos
-  ~/Documents ~/Projects` folders
+> [!note] How it differs from the role / flows
+> - It runs **on the box itself** over a shell, so there is no inventory, SSH, or Ludus
+>   involved - just copy and run.
+> - It is **opinionated and personal** (installs the author's shell, dotfiles, fonts,
+>   wallpapers). The `kali_tools` role installs tooling only, which is better when you
+>   want a clean, repeatable attacker image.
+> - It is **not idempotent** - it assumes a fresh Kali install and may error or duplicate
+>   work if re-run. The role is safe to re-run.
+> - Source / updates: <https://github.com/Th4ntis/Kali-Setup>.
 
 ## Notes
 
-- Variables in `defaults/main.yml`: `kali_user` (default `kali`) and `kali_home`.
-  Override via `role_vars` if your template uses a different login user.
-- User-space installs run as `kali` so the binaries are on that user's PATH
-  (`~/.local/bin`). Re-open the shell after first deploy to pick up the updated PATH.
-- Idempotent: apt/pip/git are state-based and the pipx/gunzip steps are guarded
-  with `creates`, so redeploys are safe.
-- The final step deletes unneeded directories under `~/` on the Kali box for a cleaner home directory.
-
----
-
-## AI Assistance Disclaimer
-
-Some of this project was developed with the assistance of **Claude Code**. AI was used to help write, structure, and refine documentation and configuration for the Vulnerable AD Ludus lab.
-
-All AI-generated content was reviewed, tested, and validated by a human before inclusion. Any errors are my own.
+- **Keep the folders as siblings.** The wrappers depend on `../kali_tools` being in
+  place, so do not move `kali-ludus/` or `kali-standalone/` away from the role.
+- **Internet egress is required** on the Kali VM during setup (both the role and the
+  script do `apt`, `pipx install`, and `git clone`).
+- The `Kali-Lab/` and `AD-Lab/` projects are independent. The AD lab deploys its Kali
+  attacker as a plain box and no longer applies this role, so the two labs can be used
+  (or moved) separately.

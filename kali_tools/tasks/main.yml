@@ -1,6 +1,6 @@
 ---
-# Installs the LDAP-lab attacker tooling on the Kali VM during `ludus range deploy`.
-# System packages and `sudo` steps run as root; everything you ran without sudo
+# Installs the LDAP-lab attacker tooling on the Kali VM.
+# System packages and `sudo` steps run as root; everything else
 # runs as {{ kali_user }} so it lands in that user's home and PATH.
 
 - name: Update apt cache
