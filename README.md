@@ -116,3 +116,12 @@ chmod +x Kali-Setup.sh
 - The `Kali-Lab/` and `AD-Lab/` projects are independent. The AD lab deploys its Kali
   attacker as a plain box and no longer applies this role, so the two labs can be used
   (or moved) separately.
+
+---
+
+## AI Assistance Disclaimer
+
+Some of this project was developed with the assistance of **Claude Code**. AI was used
+to help structure, and refine the documentation as well as the configuration here. All
+AI-generated content was reviewed, tested, and validated by a human before inclusion.
+Any errors are my own.
